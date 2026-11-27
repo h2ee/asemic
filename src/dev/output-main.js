@@ -72,6 +72,23 @@ document.documentElement.style.setProperty('--bg-alt', `url('${BG_ALT}')`);
 new Image().src = BG_ALT; // 처음 전환 때 디코딩하느라 페이드가 끊기지 않게 미리 받아 둔다
 
 const params = new URLSearchParams(location.search);
+// ?strip=1 (2026-11-19, 시험) — 말풍선 안 글자만 띠 화면(1920×360 등)에 한 줄로. 배경·프로필·말풍선·안내는
+// 안 보이고 #glyph-rect가 뷰포트 전체가 된다(output.html html.strip). 글자 모드 기본이 tape(가로 한 줄, mycelium만).
+// 미리 보기는 strip.html — 이 페이지를 1920×360 iframe으로 띄운다
+const STRIP = params.get('strip') === '1';
+if (STRIP) document.documentElement.classList.add('strip');
+// mycelium은 maxAspect 16:9로 만든다(mycelium.js opts.maxAspect) — 띠 화면 = 1920×1080 전시 화면의 가운데 띠를
+// 같은 카메라로 본 것이라 글자 모양·크기가 전시와 같다(tape가 띠 높이에 맞춰 조금 줄일 뿐).
+// 나머지 receiver는 글자 크기가 뷰포트 높이를 따라가서(layoutFor k = H/refHeight) 360 높이면 전시의 1/3이 된다 —
+// displayScale에 배율을 한 번 곱한다(기본 2, viewHeight 있는 receiver는 1). ?strip_scale=N이면 전부 N
+const RECEIVER_OPTS = { transparentOutput: true, ...(STRIP ? { maxAspect: 16 / 9 } : {}) };
+const _stripScaled = new WeakSet();
+function stripScale(r) {
+    if (!STRIP || !r || _stripScaled.has(r)) return;
+    _stripScaled.add(r);
+    const n = Number(params.get('strip_scale')) || (r.viewHeight !== undefined ? 1 : 2);
+    r.displayScale = (r.displayScale ?? 1) * n;
+}
 // 캔버스 한 장 해상도 상한 (2026-11-12) — 전시 4K 모니터를 "2560×1440처럼 보기"로 쓰면 DPR 2라 캔버스가 5120×2880,
 // 모니터 실제 픽셀보다 커서 보이지도 않는 픽셀을 그리느라 GPU가 버거웠다(대답 때 깜박임·하얀 배경 의심). 기본 3840×2160.
 // `?dpr_budget=0`이면 상한 없음(예전), 숫자면 그 픽셀 수. 노트북 화면은 이미 그 밑이라 안 바뀐다 — src/js/renderRes.js
@@ -198,7 +215,7 @@ for (const ev of ['keydown', 'pointerdown']) window.addEventListener(ev, sound.u
 sound.unlock(); // TD(CEF)가 autoplay를 허용하면 여기서 바로 풀린다
 window.sound = sound; // 콘솔 디버깅용
 window.TIMBRE = TIMBRE; // 콘솔 튜닝용 — 예: TIMBRE.sora.tau = 1.2 하고 치면 바로 들린다(새로고침하면 원래 값)
-await rm.setReceiver(RECEIVER, { transparentOutput: true });
+await rm.setReceiver(RECEIVER, RECEIVER_OPTS);
 syncBackground({ instant: true });
 syncClipAhead();
 window.rm = rm; // 콘솔 디버깅용
@@ -453,7 +470,7 @@ const PAGE_SIZE = 5;
 const PAGE_HOLD_MS = 1500; // 수신자 문장: 페이지가 다 자란 뒤 이만큼 더 보여 주고 넘긴다
 // 기본은 scroll(2026-10-01). scrollTo가 없는 receiver(sora)는 어차피 step으로 그려진다.
 // 2026-10-08: signal·dandelion도 scrollTo를 달아 세로 scroll을 탄다. 가로 tape는 여전히 mycelium만(glyphExtent 필요)
-let _glyphMode = GLYPH_MODES.includes(params.get('glyphmode')) ? params.get('glyphmode') : 'scroll';
+let _glyphMode = GLYPH_MODES.includes(params.get('glyphmode')) ? params.get('glyphmode') : STRIP ? 'tape' : 'scroll';
 const canScroll = () => typeof rm.current?.scrollTo === 'function';
 const isTape = () => _glyphMode === 'tape' && canScroll() && !!rm.current?.glyphExtent;
 const isStack = () => _glyphMode === 'scroll' && canScroll();
@@ -533,6 +550,7 @@ function reLayout(items) {
     items = visibleItems(items);
     items = withQuestionMarks(items);
     const rect = glyphRect();
+    stripScale(rm.current);
     // positions를 배치에 안 쓰는 receiver(sora=내부 랜덤, signal=_draw()가 직접 shelf)는
     // layoutFor(rect)만으론 영역이 안 좁혀진다 — 그쪽엔 rect를 직접 건넨다.
     rm.current?.setRect?.(rect);
@@ -1112,7 +1130,7 @@ async function switchReceiver(name) {
     diag.note('switch', { from, to: name });
     serial.turntable(name);
     try {
-        await rm.setReceiver(name, { transparentOutput: true });
+        await rm.setReceiver(name, RECEIVER_OPTS);
     } catch (err) {
         reportError('setReceiver', (err && err.message) || err, { from, to: name });
         return;

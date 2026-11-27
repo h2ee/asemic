@@ -761,12 +761,13 @@ export function jamoToVec3(key, type, scale, offset = new THREE.Vector3()) {
 // 카메라로 역투영한다(mycelium.screenToWorld). 안 주면 예전 근사식(sceneH·layoutScale·
 // startOffsetX)을 쓴다.
 // glyphScale — 결과에 scale로 실어 보낸다(모양은 sylSize=기준 크기로 계산, 실제 크기 = ×scale).
-export function syllablesToUniforms(sylItems, positions, sylSize, layoutScale = { x: 1, y: 1 }, project = null, glyphScale = 1) {
+// viewH — receiver.viewHeight(mycelium maxAspect, 띠 화면). 카메라가 그 높이 기준으로 망원이 되므로 월드 크기도 그 높이로 잰다
+export function syllablesToUniforms(sylItems, positions, sylSize, layoutScale = { x: 1, y: 1 }, project = null, glyphScale = 1, viewH = null) {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const sceneH = 2.07 * 2;
     const sceneW = sceneH * (W / H);
-    const sylSize3D = (sylSize / H) * sceneH * 6.0;
+    const sylSize3D = (sylSize / (viewH ?? H)) * sceneH * 6.0;
     const AMP_RATIO = 0.35;
 
     // i < length-1 이면 종성 확정 (뒤에 다음 음절이 있으므로)
@@ -946,7 +947,7 @@ function glyphBoxRatio(r, syl, refSyl) {
     let box = cache.get(key);
     if (!box) {
         const project = r.screenToWorld ? (u, v) => r.screenToWorld(u, v) : null;
-        const U = syllablesToUniforms([item], [[0.5, 0.5]], refSyl, r.layoutScale, project, 1);
+        const U = syllablesToUniforms([item], [[0.5, 0.5]], refSyl, r.layoutScale, project, 1, r.viewHeight);
         const px = r.pathBox({
             center: U.centers[0],
             cho: U.chos[0],
@@ -965,7 +966,7 @@ function glyphBoxRatio(r, syl, refSyl) {
 export function layoutFor(rm, items, W, H, offsetY, rect = null, opts = {}) {
     const r = rm.current;
     const refH = r?.refHeight;
-    const k = refH ? H / refH : 1;
+    const k = refH ? (r?.viewHeight ?? H) / refH : 1; // viewHeight — mycelium maxAspect(띠 화면)
     const ext = r?.glyphExtent;
     const ds = r?.displayScale ?? 1;
     const line = !!(opts.line && rect && ext);
@@ -1185,7 +1186,7 @@ export function dispatchToReceiver(rm, sylItems, positions, sylSize, widths, hei
         const project = rm.current?.screenToWorld ? (u, v) => rm.current.screenToWorld(u, v) : null;
         const gs = project ? glyphScale : 1; // 역투영(project) 없는 예전 경로는 균일 스케일 안 씀
         rm.update(
-            syllablesToUniforms(sylItems, positions, sylSize / gs, layoutScale, project, gs),
+            syllablesToUniforms(sylItems, positions, sylSize / gs, layoutScale, project, gs, rm.current?.viewHeight),
             sylItems.length,
             sylItems,
         );

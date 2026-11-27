@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Strip Monitors</title>
+        <!-- 띠 화면 미리 보기 (2026-11-19, 시험) — output.html?strip=1 을 고른 모니터의 해상도로 iframe 에 띄우고,
+             지금 보는 화면의 크기(인치)로 환산해 **실제 물리 크기**로(또는 창에 맞춰) 보여 준다.
+             iframe 안쪽 뷰포트 = 모니터 해상도 ÷ OS 배율(CSS px) — 실제 모니터에서 브라우저가 받는 크기와 같다.
+             붙여 온 쿼리(?receiver=, ?llm= 등)는 output.html 로 그대로 넘긴다. 시드는 안 주면 1로 고정(모니터끼리 비교용) -->
+        <style>
+            :root {
+                --bg: #16181c;
+                --panel: #1f2228;
+                --line: #343943;
+                --fg: #d6dbe1;
+                --dim: #8a929c;
+                --accent: #7cc4ff;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                background: var(--bg);
+                color: var(--fg);
+                font: 13px/1.4 ui-monospace, Menlo, monospace;
+            }
+            body {
+                display: flex;
+                flex-direction: column;
+            }
+            #bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 16px;
+                padding: 10px 16px;
+                background: var(--panel);
+                border-bottom: 1px solid var(--line);
+            }
+            #bar label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                color: var(--dim);
+            }
+            select,
+            input,
+            button {
+                font: inherit;
+                color: var(--fg);
+                background: var(--bg);
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                padding: 4px 8px;
+            }
+            select#monitor {
+                color: var(--accent);
+                font-weight: 600;
+            }
+            input[type='number'] {
+                width: 5.5em;
+            }
+            input#sample {
+                width: 18em;
+            }
+            button {
+                cursor: pointer;
+            }
+            button:hover {
+                border-color: var(--accent);
+            }
+            #custom[hidden] {
+                display: none !important;
+            }
+            #custom {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+                color: var(--dim);
+            }
+            #info {
+                padding: 6px 16px;
+                color: var(--dim);
+                border-bottom: 1px solid var(--line);
+                min-height: 2em;
+            }
+            #info b {
+                color: var(--fg);
+                font-weight: 600;
+            }
+            #info .warn {
+                color: #ffb86b;
+            }
+            #stage {
+                flex: 1;
+                overflow: auto;
+                display: flex;
+                padding: 24px 16px;
+            }
+            #stage.fit {
+                overflow: hidden;
+            }
+            /* margin:auto — 창보다 크면 왼쪽부터 스크롤된다(grid center는 왼쪽이 잘려 못 간다) */
+            #holder {
+                margin: auto;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 14px;
+            }
+            /* 모니터 = 베젤 + 화면. 크기는 JS가 물리 크기로 준다 */
+            #monitor-box {
+                position: relative;
+                background: #050506;
+                border-radius: 6px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            }
+            #screen {
+                position: absolute;
+                overflow: hidden;
+                background: #000;
+            }
+            #screen iframe {
+                position: absolute;
+                left: 0;
+                top: 0;
+                border: 0;
+                transform-origin: 0 0;
+            }
+            /* 10 cm 자 — 실제 자를 대 보고 안 맞으면 "내 화면" 인치를 고친다 */
+            #ruler {
+                position: relative;
+                height: 22px;
+                border-top: 2px solid var(--fg);
+                color: var(--dim);
+                font-size: 11px;
+            }
+            #ruler i {
+                position: absolute;
+                top: -2px;
+                width: 1px;
+                background: var(--fg);
+            }
+            #ruler span {
+                position: absolute;
+                top: 6px;
+                right: 0;
+                transform: translateX(110%);
+                white-space: nowrap;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="bar">
+            <label
+                >모니터
+                <select id="monitor"></select>
+            </label>
+            <span id="custom" hidden>
+                <input id="cw" type="number" min="320" step="1" /> ×
+                <input id="ch" type="number" min="120" step="1" /> px,
+                <input id="cd" type="number" min="5" step="0.1" /> 인치
+            </span>
+            <label
+                >OS 배율
+                <select id="dpr"></select>
+            </label>
+            <label
+                >보기
+                <select id="view">
+                    <option value="real">실제 크기</option>
+                    <option value="fit">창에 맞춤</option>
+                </select>
+            </label>
+            <label
+                >내 화면
+                <select id="mine"></select>
+                <input id="mineIn" type="number" min="5" max="100" step="0.1" title="지금 이 페이지를 보는 화면의 대각선(인치)" />
+            </label>
+            <label><input id="bezel" type="checkbox" checked /> 베젤</label>
+            <label
+                >예문
+                <input id="sample" type="text" placeholder="비우면 직접 입력" />
+            </label>
+            <button id="retype" type="button">다시 치기</button>
+        </div>
+        <div id="info"></div>
+        <div id="stage">
+            <div id="holder">
+                <div id="monitor-box">
+                    <div id="screen"><iframe id="f" allow="serial; autoplay; microphone; camera"></iframe></div>
+                </div>
+                <div id="ruler"></div>
+            </div>
+        </div>
+
+        <script>
+            // ── 모니터 프리셋 ───────────────────────────────────────────────────────────
+            // 24"/19" 스트레치드는 1920×360 으로 가정 — 실제 제품 해상도가 다르면 "직접 입력"으로
+            const MONITORS = [
+                { id: 's24', label: '24" 스트레치드 1920×360', w: 1920, h: 360, d: 24 },
+                { id: 's19', label: '19" 스트레치드 1920×360', w: 1920, h: 360, d: 19 },
+                { id: 'p145', label: '14.5" 2560×720', w: 2560, h: 720, d: 14.5 },
+                { id: 'p14', label: '14" 3840×1100', w: 3840, h: 1100, d: 14 },
+                { id: 'custom', label: '직접 입력…', w: 1920, h: 360, d: 24 },
+            ];
+            // 지금 보는 화면 — screen.width/height(CSS px)는 OS 배율이 이미 들어간 값이라 대각선 인치만 알면
+            // CSS px / 인치가 나온다. 브라우저 확대는 100%로 둘 것
+            const MINE = [
+                { label: 'MacBook Air 13" (13.6)', d: 13.6, w: 1470, h: 956 },
+                { label: 'MacBook Air 15" (15.3)', d: 15.3, w: 1710, h: 1112 },
+                { label: 'MacBook Pro 14" (14.2)', d: 14.2, w: 1512, h: 982 },
+                { label: 'MacBook Pro 16" (16.2)', d: 16.2, w: 1728, h: 1117 },
+                { label: '24" 모니터', d: 24 },
+                { label: '27" 모니터', d: 27 },
+                { label: '32" 모니터', d: 32 },
+                { label: '직접 (인치)', d: null },
+            ];
+            const DPRS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+            const BEZEL_MM = 8; // 베젤 폭(물리)
+
+            const $ = id => document.getElementById(id);
+            const store = {
+                get(k, d) {
+                    try {
+                        const v = localStorage.getItem('strip:' + k);
+                        return v === null ? d : JSON.parse(v);
+                    } catch {
+                        return d;
+                    }
+                },
+                set(k, v) {
+                    try {
+                        localStorage.setItem('strip:' + k, JSON.stringify(v));
+                    } catch {}
+                },
+            };
+
+            // ── 컨트롤 채우기 ─────────────────────────────────────────────────────────
+            for (const m of MONITORS) $('monitor').add(new Option(m.label, m.id));
+            $('dpr').add(new Option('자동 (ppi÷96)', 'auto'));
+            for (const d of DPRS) $('dpr').add(new Option(`${Math.round(d * 100)}%`, String(d)));
+            MINE.forEach((m, i) => $('mine').add(new Option(m.label, String(i))));
+
+            // 내 화면 기본값 — 해상도로 맥북 모델을 짐작, 아니면 27"
+            const guess = MINE.findIndex(m => m.w === screen.width && m.h === screen.height);
+            const q = new URLSearchParams(location.search);
+            const st = {
+                monitor: q.get('monitor') ?? store.get('monitor', 's24'),
+                dpr: store.get('dpr', 'auto'),
+                view: store.get('view', 'real'),
+                mine: store.get('mine', guess >= 0 ? guess : 5),
+                mineIn: store.get('mineIn', MINE[guess >= 0 ? guess : 5].d),
+                bezel: store.get('bezel', true),
+                sample: store.get('sample', '안녕하세요 반갑습니다 오늘은 날씨가 좋네요'),
+                custom: store.get('custom', { w: 1920, h: 360, d: 24 }),
+            };
+            if (!MONITORS.some(m => m.id === st.monitor)) st.monitor = 's24';
+            $('monitor').value = st.monitor;
+            $('dpr').value = String(st.dpr);
+            $('view').value = st.view;
+            $('mine').value = String(st.mine);
+            $('mineIn').value = st.mineIn;
+            $('bezel').checked = st.bezel;
+            $('sample').value = st.sample;
+            $('cw').value = st.custom.w;
+            $('ch').value = st.custom.h;
+            $('cd').value = st.custom.d;
+
+            const monitor = () => (st.monitor === 'custom' ? { ...MONITORS.at(-1), ...st.custom } : MONITORS.find(m => m.id === st.monitor));
+            const ppiOf = m => Math.hypot(m.w, m.h) / m.d;
+            const dprOf = m => (st.dpr === 'auto' ? Math.max(1, Math.round((ppiOf(m) / 96) * 4) / 4) : Number(st.dpr));
+            const cssPerInch = () => Math.hypot(screen.width, screen.height) / (Number(st.mineIn) || 27);
+
+            // ── iframe ────────────────────────────────────────────────────────────────
+            // 모니터·배율이 바뀌면 다시 띄운다(뷰포트 크기가 바뀌면 receiver가 처음부터 다시 굽는다 — 새로 여는 게 깔끔)
+            const f = $('f');
+            let _vp = null; // 지금 iframe 의 CSS 뷰포트 [w, h]
+            let _typeTimer = 0;
+            function load() {
+                const m = monitor();
+                const dpr = dprOf(m);
+                const vw = Math.round(m.w / dpr);
+                const vh = Math.round(m.h / dpr);
+                _vp = [vw, vh];
+                f.width = vw;
+                f.height = vh;
+                const p = new URLSearchParams(location.search);
+                p.delete('monitor');
+                p.set('strip', '1');
+                if (!p.has('cam')) p.set('cam', '0'); // 프로필이 안 보이니 웹캠은 안 연다
+                if (!p.has('seed')) p.set('seed', '1'); // 모니터끼리 같은 모양으로 비교
+                clearTimeout(_typeTimer);
+                f.src = `./output.html?${p}`;
+                layout();
+            }
+            // 예문을 한 글자씩 — 관람객이 치는 것과 같은 길(input 이벤트)로 넣는다
+            function typeSample() {
+                clearTimeout(_typeTimer);
+                const doc = f.contentDocument;
+                const input = doc?.getElementById('user-input');
+                const text = st.sample.trim();
+                if (!input || !text) return;
+                input.value = '';
+                input.dispatchEvent(new Event('input'));
+                let i = 0;
+                const step = () => {
+                    input.value = text.slice(0, ++i);
+                    input.dispatchEvent(new Event('input'));
+                    if (i < text.length) _typeTimer = setTimeout(step, 140);
+                };
+                _typeTimer = setTimeout(step, 600); // receiver 셰이더 컴파일 기다림
+            }
+            f.addEventListener('load', () => {
+                f.contentWindow.focus();
+                typeSample();
+            });
+            $('stage').addEventListener('mousedown', () => f.contentWindow?.focus());
+
+            // ── 물리 크기로 배치 ───────────────────────────────────────────────────────
+            function layout() {
+                const m = monitor();
+                const dpr = dprOf(m);
+                const [vw, vh] = _vp;
+                const ppi = ppiOf(m);
+                const physW = m.w / ppi; // 인치
+                const physH = m.h / ppi;
+                const cpi = cssPerInch();
+                const bez = st.bezel ? (BEZEL_MM / 25.4) * cpi : 0;
+                // 실제 크기 = 화면 폭(인치) × 내 화면 CSS px/인치
+                let screenW = physW * cpi;
+                let screenH = physH * cpi;
+                let fitK = 1;
+                const stage = $('stage');
+                const availW = stage.clientWidth - 32;
+                const availH = stage.clientHeight - 48 - 40; // 자 자리
+                const totW = screenW + 2 * bez;
+                const totH = screenH + 2 * bez;
+                const overflow = totW > availW || totH > availH;
+                if (st.view === 'fit') fitK = Math.min(availW / totW, availH / totH);
+                stage.classList.toggle('fit', st.view === 'fit');
+                screenW *= fitK;
+                screenH *= fitK;
+                const b = bez * fitK;
+                const box = $('monitor-box');
+                box.style.width = `${screenW + 2 * b}px`;
+                box.style.height = `${screenH + 2 * b}px`;
+                box.style.borderRadius = st.bezel ? `${Math.max(3, b * 0.5)}px` : '0';
+                const scr = $('screen');
+                Object.assign(scr.style, { left: `${b}px`, top: `${b}px`, width: `${screenW}px`, height: `${screenH}px` });
+                f.style.transform = `scale(${screenW / vw})`;
+
+                // 10 cm 자 (보기 배율 같이)
+                const cm = (cpi / 2.54) * fitK;
+                const ruler = $('ruler');
+                ruler.style.width = `${cm * 10}px`;
+                ruler.innerHTML =
+                    Array.from({ length: 11 }, (_, i) => `<i style="left:${i * cm}px;height:${i % 5 ? 6 : 12}px"></i>`).join('') +
+                    `<span>10 cm${fitK !== 1 ? ` (×${fitK.toFixed(2)})` : ''}</span>`;
+
+                const cmW = (physW * 2.54).toFixed(1);
+                const cmH = (physH * 2.54).toFixed(1);
+                $('info').innerHTML =
+                    `<b>${m.w}×${m.h}</b> · ${m.d}" · 화면 <b>${cmW} × ${cmH} cm</b> · ${Math.round(ppi)} ppi · ` +
+                    `OS 배율 ${Math.round(dpr * 100)}% → 브라우저 뷰포트 <b>${vw}×${vh}</b> CSS px · 화면비 ${(m.w / m.h).toFixed(2)}:1` +
+                    (st.view === 'fit'
+                        ? ` · 창에 맞춤 ${Math.round(fitK * 100)}%`
+                        : overflow
+                          ? ` · <span class="warn">창보다 큼 — 스크롤하거나 "창에 맞춤"</span>`
+                          : ` · 실제 크기 (자로 10 cm 확인 — 안 맞으면 "내 화면" 인치를 고칠 것)`);
+            }
+
+            // ── 이벤트 ─────────────────────────────────────────────────────────────────
+            function syncCustom() {
+                $('custom').hidden = st.monitor !== 'custom';
+            }
+            syncCustom();
+            $('monitor').onchange = e => {
+                st.monitor = e.target.value;
+                store.set('monitor', st.monitor);
+                syncCustom();
+                load();
+            };
+            for (const id of ['cw', 'ch', 'cd'])
+                $(id).onchange = () => {
+                    st.custom = { w: Number($('cw').value) || 1920, h: Number($('ch').value) || 360, d: Number($('cd').value) || 24 };
+                    store.set('custom', st.custom);
+                    load();
+                };
+            $('dpr').onchange = e => {
+                st.dpr = e.target.value;
+                store.set('dpr', st.dpr);
+                load();
+            };
+            $('view').onchange = e => {
+                st.view = e.target.value;
+                store.set('view', st.view);
+                layout();
+            };
+            $('mine').onchange = e => {
+                st.mine = Number(e.target.value);
+                const d = MINE[st.mine].d;
+                if (d) {
+                    st.mineIn = d;
+                    $('mineIn').value = d;
+                    store.set('mineIn', d);
+                } else $('mineIn').focus();
+                store.set('mine', st.mine);
+                layout();
+            };
+            $('mineIn').oninput = e => {
+                st.mineIn = Number(e.target.value) || st.mineIn;
+                store.set('mineIn', st.mineIn);
+                layout();
+            };
+            $('bezel').onchange = e => {
+                st.bezel = e.target.checked;
+                store.set('bezel', st.bezel);
+                layout();
+            };
+            $('sample').onchange = e => {
+                st.sample = e.target.value;
+                store.set('sample', st.sample);
+            };
+            $('retype').onclick = () => {
+                st.sample = $('sample').value;
+                store.set('sample', st.sample);
+                typeSample();
+                f.contentWindow?.focus();
+            };
+            addEventListener('resize', layout);
+            load();
+        </script>
+    </body>
+</html>

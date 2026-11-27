@@ -942,6 +942,52 @@
                 pointer-events: none;
                 z-index: 10;
             }
+
+            /* ── ?strip=1 (2026-11-19, 시험) — 말풍선 안 글자만, 띠 화면 한 줄 ─────────────────
+       output-main.js STRIP. 글자(+음절 네모) 말고는 다 숨긴다 — 말풍선·프로필은 측정·WebGL이 돌고 있어서
+       display:none 대신 visibility. 말풍선 clip(인라인 clip-path)도 !important로 끈다.
+       배경은 말풍선 유리 안쪽 느낌으로 옅은 단색 — --strip-bg 로 바꿔 볼 것 */
+            html.strip {
+                --strip-bg: #eef6fb;
+            }
+            html.strip body {
+                background: var(--strip-bg);
+            }
+            html.strip body::before,
+            html.strip #record-note,
+            html.strip #bubble,
+            html.strip #peek,
+            html.strip #sent-glyphs,
+            html.strip #sent-tags,
+            html.strip #speakers,
+            html.strip #hint,
+            html.strip #caption,
+            html.strip #latin-guide,
+            html.strip #notice {
+                visibility: hidden !important;
+            }
+            html.strip #glyph-rect {
+                left: 2vw;
+                top: 0;
+                width: 96vw;
+                height: 100vh;
+            }
+            html.strip #glyph-window {
+                inset: 0;
+                width: 100vw;
+                height: 100vh;
+                clip-path: none !important;
+                -webkit-mask-image: none;
+                mask-image: none;
+            }
+            html.strip #stage-canvas {
+                top: 0;
+            }
+            html.strip #syl-tags {
+                clip-path: none !important;
+                -webkit-mask-image: none;
+                mask-image: none;
+            }
         </style>
     </head>
     <body>

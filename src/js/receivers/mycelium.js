@@ -785,6 +785,11 @@ export class MyceliumReceiver {
         // 사운드 — 음절이 자라기 시작할 때 onSyllableStart를 직접 부른다(_dequeue). 페이지 대체 트리거는 끈다
         this.emitsSyllableStart = true;
         this._transparent = !!opts.transparentOutput;
+        // opts.maxAspect(2026-11-19, output ?strip=1) — 가로 화각이 이 화면비의 가로 화각을 넘지 않게 한다.
+        // 카메라는 세로 화각 45° 고정이라 띠 화면(1920×360 = 5.3:1)이면 가로 화각이 ~131°까지 벌어져 광각이 되고,
+        // 관(관 두께·z 깊이)이 가장자리로 갈수록 옆으로 늘어 글자가 세로로 눌린 듯 보였다. 16/9를 주면 띠 화면 =
+        // 1920×1080 전시 화면의 가운데 띠를 같은 렌즈로 본 것(viewHeight = 그 가상 화면 높이). 안 주면 예전 그대로
+        this._maxAspect = opts.maxAspect ?? null;
         // 빠른 재굽기(FAST_BAKE 주석 참고). bake 페이지는 opts.fastBake:false로 예전 경로를 쓴다
         this._fastBake = opts.fastBake ?? FAST_BAKE;
         this._pendingUpdate = null; // 재굽기 도중에 온 가장 최근 update 인자 [uniformData, count, sylItems]
@@ -1678,6 +1683,12 @@ export class MyceliumReceiver {
         }
     }
 
+    // 글자 크기·카메라가 기준으로 삼는 화면 높이(CSS px) — opts.maxAspect 주석. 보통은 innerHeight 그대로
+    get viewHeight() {
+        const H = window.innerHeight;
+        return this._maxAspect ? Math.max(H, window.innerWidth / this._maxAspect) : H;
+    }
+
     _calcCamera() {
         const cam = this._camPos.clone();
         const target = this._camTarget.clone();
@@ -1696,7 +1707,8 @@ export class MyceliumReceiver {
             -camDir.y,
             -camDir.z,
         );
-        const fov = 1.0 / Math.tan(THREE.MathUtils.degToRad(45) / 2.0);
+        // viewHeight > innerHeight(maxAspect)면 그 비율만큼 망원 — 세로는 가상 화면의 가운데 띠만 보인다
+        const fov = (1.0 / Math.tan(THREE.MathUtils.degToRad(45) / 2.0)) * (this.viewHeight / window.innerHeight);
         return { ro: cam, camMat, fov };
     }
 
