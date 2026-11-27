@@ -117,7 +117,24 @@ function allowIp() {
     };
 }
 
-export default defineConfig({
+// ── 기기 프로필 (2026-11-27) ────────────────────────────────────────────────────
+// 전시 기기마다 달라야 하는 값(LLM 모델 등)을 profiles/<이름>.json 에 두고 dev 서버가 페이지에 넘긴다(__ASEMIC_PROFILE__).
+// 고르는 법: ASEMIC_PROFILE=<이름>. 없으면 Windows에선 'windows'(전시용 ASUS 노트북), 맥에선 프로필 없음 = 예전 그대로.
+// ASEMIC_PROFILE=none 이면 Windows에서도 끈다. 빌드(gh-pages)에는 안 들어간다.
+// 페이지 쪽에서 URL 파라미터(?llm_model= 등)가 프로필보다 우선한다.
+function loadProfile() {
+    const name = process.env.ASEMIC_PROFILE ?? (process.platform === 'win32' ? 'windows' : '');
+    if (!name || name === 'none') return null;
+    const file = path.resolve('profiles', `${path.basename(name)}.json`);
+    if (!fs.existsSync(file)) throw new Error(`ASEMIC_PROFILE=${name} 인데 ${file} 이 없다`);
+    return { name, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+}
+
+export default defineConfig(({ command }) => {
+    const profile = command === 'serve' ? loadProfile() : null;
+    if (profile) console.log(`  asemic 프로필: ${profile.name} (profiles/${profile.name}.json)`);
+    return {
+    define: { __ASEMIC_PROFILE__: JSON.stringify(profile) },
     // trail receiver 가 .frag/.vert/.glsl 를 직접 import 한다 (sketch 프로젝트와 파일을
     // 바이트 단위로 동일하게 유지하기 위함 — 다른 receiver 들처럼 템플릿 문자열로
     // 옮겨 적으면 두 곳이 갈라진다). #include 도 이 플러그인이 처리.
@@ -140,4 +157,5 @@ export default defineConfig({
             },
         },
     },
+    };
 });

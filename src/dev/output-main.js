@@ -305,8 +305,12 @@ function syncIdle() {
 // ── 웹 네이티브 LLM (LLM_MODE === 'web') ─────────────────────────────────────
 // 콜백은 TD 경로의 브릿지 핸들러와 같은 자리에 꽂힌다: onText = {t:'text', speaker:'receiver'},
 // onDone = {t:'submit'}. 그래서 화면 쪽 흐름(_held, 페이지 넘김, 채팅 기록)은 두 경로가 똑같다.
-const llmOpts = {};
+// 기기 프로필(vite.config.js loadProfile — Windows 전시 노트북이면 profiles/windows.json, 맥은 null)이 기본을 덮고, URL이 그걸 다시 덮는다
+const PROFILE = typeof __ASEMIC_PROFILE__ !== 'undefined' ? __ASEMIC_PROFILE__ : null;
+if (PROFILE) console.info(`[profile] ${PROFILE.name}`, PROFILE);
+const llmOpts = { ...(PROFILE?.llm ?? {}) };
 if (params.get('llm_model')) llmOpts.model = params.get('llm_model');
+if (params.has('llm_think')) llmOpts.think = params.get('llm_think') !== '0';
 if (params.get('llm_rate')) llmOpts.revealRate = Number(params.get('llm_rate'));
 if (params.get('lorem_len')) llmOpts.loremMin = llmOpts.loremMax = Number(params.get('lorem_len')); // 고정 길이
 const llm =
