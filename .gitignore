@@ -6,6 +6,7 @@ CLAUDE.md
 bake/
 logs/
 desktop.ini
+Icon?
 
 .venv/
 __pycache__/
