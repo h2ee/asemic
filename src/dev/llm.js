@@ -46,12 +46,17 @@ const DEFAULTS = {
     minReplySyl: 4, // 한글 음절이 이보다 적거나 한 어절뿐인 대답("안녕.", "고마워.", "안녕하십니까.")이면 그 뒤를 이어 말하게 해서 붙인다 — 요청이 한 번 더 들어 그만큼 늦다
     temperature: 1.0,
     timeoutMs: 30000,
+    // 생각 모드(thinking) 끄기 — gemma4·qwen3.5처럼 먼저 생각하는 모델은 false로 둔다. 안 끄면 생각이 num_predict를 다 써서
+    // 빈 대답이 온다(2026-11-27 gemma4:e4b 확인). undefined면 요청에 안 넣는다 = gemma3 그대로. ?llm_think=0|1, profiles/*.json llm.think
+    think: undefined,
     lorem: false, // true면 Ollama 대신 loremKo — 시연용(gh-pages)
     // 음절 수(공백 제외) — 답마다 loremMin~loremMax 중 무작위 (2026-10-08 30 고정 → 10~20). 페이지 MAX_SYL(50)을 넘으면 잘린다
     loremMin: 10,
     loremMax: 20,
     loremDelayMs: 900,
 };
+
+const thinkField = cfg => (cfg.think === undefined ? {} : { think: cfg.think });
 
 // ── 영어 입력 fallback (2026-10-08) ─────────────────────────────────────────────
 // 관람객이 영문으로 치면 Enter 때 한국어 한 문장으로 옮긴 뒤, 그 문장을 관람객 차례로 흘려보낸다
@@ -70,6 +75,7 @@ export async function translateToKorean(text, opts = {}) {
                 model: cfg.model,
                 stream: false,
                 keep_alive: -1, // 빠지면 이 요청이 모델 만료를 기본 5분으로 되돌린다 — 영문 입력 뒤 5분 쉬면 언로드
+                ...thinkField(cfg),
                 messages: [
                     { role: 'system', content: TRANSLATE_PROMPT },
                     { role: 'user', content: text },
@@ -217,6 +223,7 @@ export function createLLM({ receiver, onText, onDone, onAsk, onError, ...opts })
                         model: cfg.model,
                         stream: false,
                         keep_alive: -1, // 기본 5분 유휴 언로드 → 뜸하게 온 관람객의 첫 응답이 재로딩으로 늦어진다
+                        ...thinkField(cfg),
                         messages: [{ role: 'system', content: systemFor(name, hint) }, ...messages],
                         options: { temperature: cfg.temperature, num_predict: cfg.maxChars * 3 },
                     }),

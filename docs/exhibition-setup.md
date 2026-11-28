@@ -110,6 +110,10 @@ ALLOW_IP=192.168.1.101 npm run bridge:lan
 1. **크롬**에서 `http://localhost:5173/asemic/src/dev/output.html` — **반드시 `localhost`로**
    - `192.168.1.100:5173`으로 열면 `forbidden`이 뜬다(ALLOW_IP는 이 맥을 루프백 주소로만 알아본다). 웹캠·Web Serial·Ollama도 localhost에서만 된다
    - 주소 뒤에 `?bridge=ws://…`가 붙어 있으면 지운다(예전 북마크) — 다이얼이 안 먹는다
+   - **(시험 중, 2026-11-27) 큰 모니터 깜박임 대책** — 크롬을 직접 열지 않고 터미널에서 `sh profiles/mac-chrome.sh`(키오스크면 `--kiosk`).
+     GPU 메모리 한도를 올린 전시 전용 크롬이 위 주소를 전체 화면으로 연다. 대답이 드러나는 동안 글자가 짧게 깜박이던 것의 대책 —
+     Windows 노트북에서 측정·확인했고 맥에서는 아직 확인 전([Windows 매뉴얼 6절](windows-setup.md#6-화면-깜박임--원인과-대책-2026-11-27)).
+     전용 프로필이라 웹캠·포트 허락을 처음 한 번 다시 한다. 평소 크롬은 ⌘Q로 끈다(keepfront가 그쪽을 부를 수 있다)
 2. 웹캠 권한을 물으면 **허용**
 3. 처음 한 번만: 오른쪽 위 `panel ○ table ○` 버튼(또는 **Alt+S**) → 포트 선택. 보드가 둘이면 두 번
    - Arduino IDE 시리얼 모니터가 열려 있으면 포트를 못 잡는다 — 닫는다

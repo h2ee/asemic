@@ -305,8 +305,27 @@ function syncIdle() {
 // ── 웹 네이티브 LLM (LLM_MODE === 'web') ─────────────────────────────────────
 // 콜백은 TD 경로의 브릿지 핸들러와 같은 자리에 꽂힌다: onText = {t:'text', speaker:'receiver'},
 // onDone = {t:'submit'}. 그래서 화면 쪽 흐름(_held, 페이지 넘김, 채팅 기록)은 두 경로가 똑같다.
-const llmOpts = {};
+// 기기 프로필(vite.config.js loadProfile — Windows 전시 노트북이면 profiles/windows.json, 맥은 null)이 기본을 덮고, URL이 그걸 다시 덮는다
+const PROFILE = typeof __ASEMIC_PROFILE__ !== 'undefined' ? __ASEMIC_PROFILE__ : null;
+if (PROFILE) console.info(`[profile] ${PROFILE.name}`, PROFILE);
+const llmOpts = { ...(PROFILE?.llm ?? {}) };
 if (params.get('llm_model')) llmOpts.model = params.get('llm_model');
+if (params.has('llm_think')) llmOpts.think = params.get('llm_think') !== '0';
+
+// 셰이더 예열 — 프로필 warmupShaders(Windows)면 receiver가 뜰 때 무거운 셰이더를 미리 컴파일(mycelium.warmUp 주석).
+// receiver 인스턴스마다 한 번. 처음 뜬 receiver는 여기서, 나중에 바꾼 건 switchReceiver에서. ?warmup=0이면 끔
+const _warmed = new WeakSet();
+function warmUpShaders() {
+    if (!PROFILE?.warmupShaders || params.get('warmup') === '0') return;
+    const r = rm.current;
+    if (!r?.warmUp || _warmed.has(r)) return;
+    _warmed.add(r);
+    const t0 = performance.now();
+    r.warmUp()
+        .then(ok => ok && diag.note('warmup', { receiver: rm.name, ms: Math.round(performance.now() - t0) }))
+        .catch(err => console.warn('[warmup]', err));
+}
+warmUpShaders();
 if (params.get('llm_rate')) llmOpts.revealRate = Number(params.get('llm_rate'));
 if (params.get('lorem_len')) llmOpts.loremMin = llmOpts.loremMax = Number(params.get('lorem_len')); // 고정 길이
 const llm =
@@ -1135,6 +1154,7 @@ async function switchReceiver(name) {
         reportError('setReceiver', (err && err.message) || err, { from, to: name });
         return;
     }
+    warmUpShaders();
     _held = false; // 새 receiver는 빈 캔버스로 시작한다
     // 하던 말은 앞 receiver에게 한 것 — 관람객이 치던 문장·영문 번역·드러나던 대답을 다 버리고 빈 입력으로(2026-11-10).
     // 예전엔 치던 문장이 새 receiver로 그대로 넘어가 다시 그려졌다. 입력기가 조합 중이면 blur로 먼저 확정시킨 뒤 비운다
