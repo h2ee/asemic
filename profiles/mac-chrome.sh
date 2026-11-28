@@ -19,5 +19,5 @@ MODE="--start-fullscreen"
 open -na "Google Chrome" --args \
     --user-data-dir="$HOME/Library/Application Support/asemic-chrome" \
     --force-gpu-mem-available-mb="$GPU_MEM_MB" \
-    --no-first-run --no-default-browser-check \
+    --no-first-run --no-default-browser-check --hide-crash-restore-bubble \
     "$MODE" "$URL"

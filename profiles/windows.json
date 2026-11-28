@@ -1,7 +1,8 @@
 {
-    "_note": "Windows 전시 노트북(ASUS TUF A14, RTX 4060 8GB) 전용 — vite.config.js loadProfile. 맥에는 적용되지 않는다. 2026-11-27: gemma3:12b는 VRAM 8GB에 다 안 들어가 39%가 CPU로 넘어가고 VRAM을 꽉 채워 화면과 다툰다 → gemma4:e4b(3.1GB, 대답 ~0.5초). gemma4는 생각 모드를 꺼야 빈 대답이 안 온다",
+    "_note": "Windows 전시 노트북(ASUS TUF A14, RTX 4060 8GB) 전용 — vite.config.js loadProfile. 맥에는 적용되지 않는다. 2026-11-27: gemma3:12b는 VRAM 8GB에 다 안 들어가 39%가 CPU로 넘어가고 VRAM을 꽉 채워 화면과 다툰다 → gemma4:e4b(3.1GB, 대답 ~0.5초). gemma4는 생각 모드를 꺼야 빈 대답이 안 온다. 2026-11-29 warmupShaders: Windows Chrome(D3D11)은 mycelium 셰이더 첫 컴파일이 ~75초라 receiver가 뜰 때 미리 컴파일한다(mycelium.warmUp)",
     "llm": {
         "model": "gemma4:e4b-it-qat",
         "think": false
-    }
+    },
+    "warmupShaders": true
 }

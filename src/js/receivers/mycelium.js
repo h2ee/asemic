@@ -1577,6 +1577,23 @@ export class MyceliumReceiver {
         this._renderer.render(this._accumScene, this._quadCam);
     }
 
+    // 셰이더 예열 (2026-11-29) — Windows Chrome(D3D11)은 grow 셰이더 첫 컴파일이 ~75초라 관람객 첫 글자에서 화면이 멈췄다
+    // (한 번 컴파일하면 Chrome이 디스크에 저장하지만 드라이버·Chrome 업데이트 뒤엔 다시). 글자를 그리기 전에 미리 컴파일해 둔다 —
+    // KHR_parallel_shader_compile이 있으면 컴파일하는 동안 화면이 안 멈춘다. output-main이 기기 프로필 warmupShaders일 때만 부른다(맥은 안 부름).
+    // 프로그램 변형(출력 색공간·톤매핑)이 실제로 그릴 때와 같도록 grow·accum 타깃을 걸고 compile한다 — compile은 동기라 바로 되돌려도 된다
+    async warmUp() {
+        const r = this._renderer;
+        if (!r || !this._growScene || !this._accumScene) return false;
+        const prev = r.getRenderTarget();
+        r.setRenderTarget(this._growTarget);
+        const grow = r.compileAsync(this._growScene, this._quadCam);
+        r.setRenderTarget(this._accumTarget);
+        const accum = r.compileAsync(this._accumScene, this._quadCam);
+        r.setRenderTarget(prev);
+        await Promise.all([grow, accum]);
+        return true;
+    }
+
     // 빠른 재굽기 ② — 큐 앞쪽의 instant 음절을 스로틀 없이, 이번 프레임 시간이 남는 만큼 굽는다.
     // 굽는 일 자체는 예전 instant 분기와 같다(grow 패스 growT=1 → 누적). 다 구웠으면 바로 화면에 낸다
     _flushInstant() {

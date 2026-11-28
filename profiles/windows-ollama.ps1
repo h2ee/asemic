@@ -1,4 +1,4 @@
-# Windows 전시 노트북 전용 — Ollama를 내장 GPU(Radeon 780M)에서 돌린다. 맥에서는 쓰지 않는다.
+﻿# Windows 전시 노트북 전용 — Ollama를 내장 GPU(Radeon 780M)에서 돌린다. 맥에서는 쓰지 않는다.
 #   powershell -ExecutionPolicy Bypass -File profiles\windows-ollama.ps1
 #
 # 왜 (2026-11-27 측정): 화면(Chrome, signal 4K)과 LLM이 같은 RTX 4060을 쓰면 서로 늦어진다 —
