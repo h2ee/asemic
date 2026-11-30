@@ -1,4 +1,4 @@
-import"./core-ClqSn6jv.js";import{C as L}from"./controls-CG0BAr7h.js";/**
+import"./core-iJQQdmKC.js";import{C as L}from"./controls-CG0BAr7h.js";/**
  * lil-gui
  * https://lil-gui.georgealways.com
  * @version 0.20.0
