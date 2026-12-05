@@ -131,7 +131,9 @@ powershell -ExecutionPolicy Bypass -File profiles\windows-ollama.ps1
 
 - 트레이의 Ollama를 끄고 780M 전용으로 다시 띄운다. 로그에 `inference compute ... AMD Radeon 780M Graphics` 한 줄만 있으면 정상(NVIDIA가 보이면 실패)
 - **재부팅·재로그인하면 트레이 Ollama가 4060으로 다시 뜬다** — 매일 이걸 다시 실행
-- 창은 전시 내내 열어 둔다
+- 서버가 뜨면 전시용 모델(`windows.json` llm.model)을 **미리 메모리에 올린다** — `모델 준비 끝 (N초)`이 찍히면 첫 관람객 대답도 바로 나온다(안 올리면 첫 대답만 15~20초). 그래도 점검 때 대답 한 번은 받아 본다
+- 창은 전시 내내 열어 둔다(닫으면 LLM이 꺼진다)
+- 헷갈리면 설정 → 앱 → 시작 프로그램 → **Ollama 끄기** — 로그인할 때 트레이 Ollama(4060)가 안 뜬다
 
 **② 화면 서버**
 
@@ -164,6 +166,14 @@ $env:ALLOW_IP="192.168.1.101"; npm run bridge:lan
 3. 마우스 커서는 화면 구석으로. 창이 멈추거나 전체 화면이 풀리면 스크립트를 **다시 실행**(떠 있던 전시용 Chrome을 닫고 새로 띄운다). F11은 누르지 않는다(절전 키)
     - "페이지를 복원하시겠습니까?" 팝업은 안 뜬다 — 스크립트가 떠 있던 창을 먼저 정상 종료로 닫고, 지난번이 비정상 종료였어도 프로필 기록을 정상으로 고친 뒤 `--hide-crash-restore-bubble`로 띄운다
 4. 아무 키나 한 번 눌러 소리를 푼다
+5. **관람객을 받을 땐 키오스크로** (관람객이 키보드를 만지므로 — 주소창·탭이 아예 없고 화면 위로 마우스를 올려도 안 나온다):
+    ```powershell
+    powershell -ExecutionPolicy Bypass -File profiles\windows-chrome.ps1 -Kiosk
+    ```
+    - 띄운 뒤 PowerShell 창이 앞에 남아 있으면 전시 화면을 한 번 클릭한다(키 입력이 PowerShell로 가지 않게)
+    - **빠져나오기: 전시 화면을 클릭하고 Alt+F4 — Fn 누르지 않고** (2026-11-30 이 노트북에서 확인. Fn을 같이 누르면 F4 대신 노트북 기능 키로 동작한다)
+    - 안 되면 Alt+Tab → PowerShell에서 스크립트를 `-Kiosk` 없이 다시 실행(키오스크 창을 닫고 전체 화면으로 다시 띄운다), 최후엔 Ctrl+Shift+Esc → 작업 관리자에서 Chrome 끝내기
+    - 외부 모니터가 없으면 노트북 화면에 뜬다(연습용으로 OK)
 
 ---
 
@@ -183,7 +193,7 @@ $env:ALLOW_IP="192.168.1.101"; npm run bridge:lan
 `src/dev/keep-front.mjs`는 macOS 명령(`lsappinfo`·`open`)을 써서 Windows에선 안 돈다. 대신:
 
 - 1-3의 알림 끄기·업데이트 일시 중지로 끼어드는 창을 줄인다
-- 필요하면 키오스크로(주소창·탭이 아예 없다): `profiles\windows-chrome.ps1 -Kiosk` — 빠져나오기 Alt+F4
+- 관람 시간엔 키오스크로(2-2 의 5) — 빠져나오기 Alt+F4(Fn 없이)
 
 ### 4-2. LLM 설정 바꾸기
 

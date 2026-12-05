@@ -130,7 +130,7 @@ function loadProfile() {
     return { name, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
 }
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
     const profile = command === 'serve' ? loadProfile() : null;
     if (profile) console.log(`  asemic 프로필: ${profile.name} (profiles/${profile.name}.json)`);
     return {
@@ -139,7 +139,8 @@ export default defineConfig(({ command }) => {
     // 바이트 단위로 동일하게 유지하기 위함 — 다른 receiver 들처럼 템플릿 문자열로
     // 옮겨 적으면 두 곳이 갈라진다). #include 도 이 플러그인이 처리.
     plugins: [glsl(), allowIp(), bakeSink(), diagSink(), diagSink('/__chat', 'chat')],
-    base: '/asemic/',
+    // Cloudflare Pages(npm run deploy:cf, --mode cf)는 도메인 루트에서 서빙 — gh-pages는 /asemic/ (2026-11-30)
+    base: mode === 'cf' ? '/' : '/asemic/',
     // 기본은 localhost만 — 공용 와이파이에서 소스·/__bake가 남에게 열리지 않게(2026-10-08).
     // iPad(dial.html)를 붙일 땐 `npm run dev:lan`(vite --host)으로 LAN에 연다. 브릿지(:9980)는 원래 모든 인터페이스에서 듣는다
     server: {
@@ -154,6 +155,7 @@ export default defineConfig(({ command }) => {
                 main: 'index.html',
                 output: 'src/dev/output.html',
                 demo: 'src/dev/demo.html',
+                name: 'name.html', // 이름 → 아세믹 PNG (src/js/name.js)
             },
         },
     },

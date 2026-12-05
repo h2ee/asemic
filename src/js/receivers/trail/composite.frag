@@ -159,7 +159,10 @@ void main() {
     // asemic 히스토리가 턴마다 이미지를 쌓으므로 불투명하면 앞 턴을 덮어버린다.
     // goo 와 성장은 (1-a) 마스크 때문에 겹치지 않으므로 커버리지를 그냥 더한다.
     float alpha = clamp(a + ag, 0.0, 1.0);
-    vec3 rgb = alpha > 1e-4 ? (col * a + u_growInk * ag) / alpha : col;
+    // 빈 곳(alpha 0)의 rgb는 0으로 — 원래는 아무 값이어도 안 보여야 하지만, 일부 모바일 브라우저(iOS Safari 등)가
+    // premultipliedAlpha:false 캔버스를 premultiplied로 합성해 (잉크색, 0)을 "흰색 더하기"로 칠했다 — 화면 전체가
+    // 하얘지고 아래 underlay(픽셀 블록)가 가려졌다(2026-11-30, name.html 폰). 데스크톱·전시 화면 결과는 같다
+    vec3 rgb = alpha > 1e-4 ? (col * a + u_growInk * ag) / alpha : vec3(0.0);
 
     outColor = vec4(rgb, alpha);
 }

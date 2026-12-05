@@ -244,8 +244,9 @@ function schedule(c, dest, v, t0) {
         const bp = c.createBiquadFilter();
         bp.type = 'bandpass';
         bp.Q.value = w.q ?? 0.9;
+        const rise = w.rise ?? 0.35; // 꼭대기까지 dur의 이 비율 — 된소리(core tenseRise)면 짧다
         bp.frequency.setValueAtTime(w.sweep[0], t0);
-        bp.frequency.exponentialRampToValueAtTime(w.sweep[1], t0 + w.dur * 0.35);
+        bp.frequency.exponentialRampToValueAtTime(w.sweep[1], t0 + w.dur * rise);
         bp.frequency.exponentialRampToValueAtTime(w.sweep[2], t0 + w.dur);
         const sum = c.createGain();
         const dl = c.createDelay(0.05);
@@ -259,7 +260,7 @@ function schedule(c, dest, v, t0) {
         src.connect(bp).connect(sum);
         sum.connect(dl).connect(damp).connect(fb).connect(sum);
         const env = c.createGain();
-        const tPeak = t0 + w.dur * 0.35;
+        const tPeak = t0 + w.dur * rise;
         env.gain.setValueAtTime(0, t0);
         env.gain.linearRampToValueAtTime(w.gain, tPeak);
         env.gain.setTargetAtTime(0, tPeak, w.dur * 0.3);
@@ -440,9 +441,14 @@ function applyEnding(h, end) {
             playNoise(h.c, h.out, end.hiss.center, end.hiss.q, now, end.hiss.dur, end.hiss.gain);
             tc = now + end.hiss.dur;
         }
-        for (const env of [...h.modes.map(m => m.env), ...h.extras]) {
+        for (const env of h.modes.map(m => m.env)) {
             hold(env.gain, tc);
             env.gain.setTargetAtTime(0, tc, end.tau);
+        }
+        // 파도·바람(extras)은 따로 — chokeTau가 있으면 그만큼 부드럽게 멎는다(dandelion 바람이 손에 막히는 자리)
+        for (const env of h.extras) {
+            hold(env.gain, tc);
+            env.gain.setTargetAtTime(0, tc, v.wash?.chokeTau ?? end.tau);
         }
     } else if (end.type === 'bend') {
         for (const m of h.modes) {

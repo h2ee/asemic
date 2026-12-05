@@ -26,7 +26,7 @@ export const CONTROLS = [
     { id: 'spacing', kind: 'knob', ui: 'slider', label: '자간', min: 0.8, max: 1.3, cc: null }, // (전: 0.6~1.6)
     { id: 'leading', kind: 'knob', ui: 'slider', label: '행간', min: 0.85, max: 1.8, cc: null }, // 2026-11-09 최대 1.25 → 1.8 (전: 0.7~1.5)
 
-    { id: 'weather', kind: 'button', label: '날씨', text: '오늘 날씨 어때요?', cc: null },
+    { id: 'weather', kind: 'button', label: '날씨', text: '오늘 날씨 어때?', cc: null }, // 2026-11-30 반말로 (밥 버튼과 맞춤, 전: '오늘 날씨 어때요?')
     { id: 'meal', kind: 'button', label: '밥', text: '밥 먹었어?', cc: null },
     {
         id: 'hello',

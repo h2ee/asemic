@@ -63,8 +63,7 @@ export function syllableData(syl) {
     const jungE = JAMO[syl.jung] ?? {};
     const jungPos = jungE.pos ?? [500, 1000, 2000];
     const jongE = syl.jong ? JAMO[syl.jong + '_jong'] : null;
-    const jongPos =
-        jongE?.pos ?? (jongE?.cluster_front ? JAMO[jongE.cluster_front + '_jong']?.pos : null) ?? null;
+    const jongPos = jongE?.pos ?? (jongE?.cluster_front ? JAMO[jongE.cluster_front + '_jong']?.pos : null) ?? null;
     return {
         char: composeChar(syl),
         cho: { jamo: syl.cho, x: choPos[0], y: choPos[1], z: choPos[2] },
@@ -116,6 +115,8 @@ const tensionOf = z => (z < 0.15 ? 'sonorant' : z < 0.5 ? 'lax' : z < 0.85 ? 'te
 //   toneAttack 음(모드)만 이 초에 걸쳐 차오른다(접촉 노이즈는 그대로)
 //   wash.sing { q, amt } — 파도 노이즈가 모드 주파수 공명 필터를 울린다(파도와 음 녹이기)
 //   wash 추가: q(쓸기 밴드 폭, 기본 0.9) · peakMul(꼭대기 = F2×scale×peakMul) · keep(받침 막기에 안 잡힘) · chokeDur(막기 받침이면 dur에 곱해 짧은 파도)
+//              · chokeTau(늦게 붙은 막기 받침이 파도를 끊는 감쇠 초 — 없으면 받침 tau) · tenseRise(된소리 초성이면 꼭대기까지 dur의 이 비율, 기본 0.35)
+//              · toneSweep [시작, 끝](sweep 처음·끝을 고정 Hz 대신 F1 모드 음 × 이 배율로)
 //   grains 추가: band:[lo,hi](중심을 대역 안에서 고름) · delay(첫 알갱이까지 초)
 //   grains  { n:[lo,hi], spread, dur:[lo,hi], amp, lift, pan, harm[] } — 짧은 사인 알갱이를 흩뿌림. 개수는 초성 z
 //   fx      { delay:{time,feedback,tone,pingpong}, reverb:{time,tone} } — receiver마다 공유 버스 하나. send = 보내는 양
@@ -132,14 +133,31 @@ export const TIMBRE = {
     // 포자가 터지듯 노이즈 딸깍이 흩어진다. **모음처럼 안 들리게**: 귀는 F1·F2(·F3) 봉우리가 *동시에* 울릴 때 그 비율로 모음을 알아듣는다 —
     // 몸통은 F1만 울리고(formantAmp [1,0,0], F1은 음높이로만 들린다), F2는 펄스 간격, F1~F3는 짧은 알갱이 색으로 시간에 흩는다(grains.src)
     mycelium: {
-        scale: 0.5, ratios: [1, 1.73], ratioAmp: [1, 0.3], formantAmp: [0.35, 0, 0], tau: 0.09, wave: 'sine', level: 0.93, // 노이즈 > 음 (2026-11-10): 몸통 F1 1 → 0.35
+        scale: 0.5,
+        ratios: [1, 1.73],
+        ratioAmp: [1, 0.3],
+        formantAmp: [0.35, 0, 0],
+        tau: 0.09,
+        wave: 'sine',
+        level: 0.93, // 노이즈 > 음 (2026-11-10): 몸통 F1 1 → 0.35
         fm: { ratio: 0.71, index: 3, decay: 0.025, sustain: 0.05 },
         drop: { from: 1.3, dur: 0.03 },
         train: { n: [2, 5], gap: [0.06, 0.14], accel: 0.85, jitter: 0.3, decay: 0.6 },
         click: { gain: 2, dur: 0.01, q: 0.7, first: true }, // 펄스마다 넓은 노이즈 '칙' — 첫 펄스부터
         crush: 5,
         drive: 2.5,
-        grains: { kind: 'noise', shape: 0, src: 'formants', n: [16, 40], spread: 0.6, dur: [0.003, 0.012], amp: 4, q: 1.2, pan: 0.7, harm: [1, 1.5, 2, 3] },
+        grains: {
+            kind: 'noise',
+            shape: 0,
+            src: 'formants',
+            n: [16, 40],
+            spread: 0.6,
+            dur: [0.003, 0.012],
+            amp: 4,
+            q: 1.2,
+            pan: 0.7,
+            harm: [1, 1.5, 2, 3],
+        },
         pan: 0.4,
         fx: { delay: { time: 0.17, feedback: 0.3, tone: 1200, pingpong: true }, reverb: { time: 0.9, tone: 1500 } },
         send: { delay: 0.18, reverb: 0.2 },
@@ -147,7 +165,12 @@ export const TIMBRE = {
     },
     // 균사 예전 기본(2026-11-10 오전) — 젖은 나무 FM 통나무 북 + 바닥 울림, 어두워지며 좌우로 번져 가는 메아리. 종처럼 울려서 바꿈. `?myc=bell`
     'mycelium:bell': {
-        scale: 0.5, ratios: [1, 2.32], ratioAmp: [1, 0.35], tau: 0.22, wave: 'sine', level: 0.78,
+        scale: 0.5,
+        ratios: [1, 2.32],
+        ratioAmp: [1, 0.35],
+        tau: 0.22,
+        wave: 'sine',
+        level: 0.78,
         fm: { ratio: 1.41, index: 1.4, decay: 0.045, sustain: 0.08 },
         drop: { from: 1.5, dur: 0.04 },
         sub: { ratio: 0.5, amp: 0.5, tau: 0.14 },
@@ -159,7 +182,12 @@ export const TIMBRE = {
     },
     // 균사 변형 1 — 생체 전기 펄스: 균사가 주고받는 전기 스파이크. 울림 없이 짧은 '톡'이 따다닥 이어지고, 메아리로 이웃까지 번진다
     'mycelium:pulse': {
-        scale: 0.5, ratios: [1, 2], ratioAmp: [1, 0.25], tau: 0.035, wave: 'sine', level: 1.6,
+        scale: 0.5,
+        ratios: [1, 2],
+        ratioAmp: [1, 0.25],
+        tau: 0.035,
+        wave: 'sine',
+        level: 1.6,
         drop: { from: 2.2, dur: 0.012 },
         sub: { ratio: 0.5, amp: 0.6, tau: 0.03 },
         train: { n: [3, 7], gap: [0.05, 0.13], accel: 0.82, jitter: 0.25, decay: 0.75 },
@@ -171,12 +199,27 @@ export const TIMBRE = {
     },
     // 균사 변형 2 — 부패·크래클: 썩어 가는 나무의 둔한 '툭' + 비트크러시 + 포자가 터지는 탁탁 노이즈 알갱이
     'mycelium:crackle': {
-        scale: 0.5, ratios: [1, 1.73], ratioAmp: [1, 0.3], tau: 0.09, wave: 'sine', level: 0.7,
+        scale: 0.5,
+        ratios: [1, 1.73],
+        ratioAmp: [1, 0.3],
+        tau: 0.09,
+        wave: 'sine',
+        level: 0.7,
         fm: { ratio: 0.71, index: 3, decay: 0.025, sustain: 0.05 },
         drop: { from: 1.3, dur: 0.03 },
         crush: 5,
         drive: 2.5,
-        grains: { kind: 'noise', shape: 0, n: [8, 24], spread: 0.6, dur: [0.002, 0.008], amp: 0.5, q: 4, pan: 0.7, harm: [1, 2, 3, 4] },
+        grains: {
+            kind: 'noise',
+            shape: 0,
+            n: [8, 24],
+            spread: 0.6,
+            dur: [0.002, 0.008],
+            amp: 0.5,
+            q: 4,
+            pan: 0.7,
+            harm: [1, 2, 3, 4],
+        },
         fx: { delay: { time: 0.17, feedback: 0.25, tone: 1200, pingpong: true }, reverb: { time: 0.9, tone: 1500 } },
         send: { delay: 0.15, reverb: 0.2 },
         link: 2,
@@ -187,11 +230,43 @@ export const TIMBRE = {
     // 파도·시원함 (2026-11-10) — 주인공은 파도 노이즈(밀려와 부서지고 빠짐) + 부서질 때 흩어지는 고역 포말. 종은 한 옥타브 위 유리 반짝임으로 작게.
     // 예전(종 + 소라 공명이 주인공, 따뜻하게 울림)은 `?sora=shell`
     sora: {
-        scale: 2.0, ratios: [1, 2.76, 5.4], ratioAmp: [1, 0.4, 0.15], formantAmp: [0.3, 0, 0], tau: 0.6, wave: 'sine', detune: 1.5, detuneRange: [0.8, 3], level: 1.8,
-        toneAttack: 0.55, // 유리가 '팅' 대신 파도와 같이 차오른다(녹이기) — 파도 꼭대기(dur×0.35 ≈ 0.77초) 조금 앞
-        fm: { ratio: 3.01, index: 0.3, decay: 0.25, sustain: 0.05 },
-        wash: { gain: 0.5, fb: 0.55, div: 8, q: 0.5, sweep: [500, 2400, 700], peakFrom: 'f2', peakMul: 2.2, dur: 2.2, damp: 7000, keep: true, chokeDur: 0.6, sing: { q: 40, amt: 3 } },
-        grains: { kind: 'noise', shape: 0, band: [3500, 9000], delay: 0.45, n: [24, 50], spread: 1.3, dur: [0.004, 0.02], amp: 0.6, q: 1.5, pan: 0.9 },
+        scale: 2.0,
+        ratios: [1, 10.76, 5.4],
+        ratioAmp: [1, 0.4, 0.15],
+        formantAmp: [0.4, 0, 0],
+        tau: 0.01,
+        wave: 'sine',
+        detune: 1.5,
+        detuneRange: [0.8, 3],
+        level: 1.8,
+        toneAttack: 0.005, // 유리가 '팅' 대신 파도와 같이 차오른다(녹이기) — 파도 꼭대기(dur×0.35 ≈ 0.77초) 조금 앞
+        fm: { ratio: 3.01, index: 0.03, decay: 0.25, sustain: 0.05 },
+        wash: {
+            gain: 0.4,
+            fb: 0.15,
+            div: 8,
+            q: 0.9,
+            sweep: [500, 2400, 700],
+            peakFrom: 'f2',
+            peakMul: 2.2,
+            dur: 2.2,
+            damp: 7000,
+            keep: true,
+            chokeDur: 0.6,
+            sing: { q: 0.4, amt: 3 },
+        },
+        grains: {
+            kind: 'noise',
+            shape: 0,
+            band: [3500, 9000],
+            delay: 0.45,
+            n: [24, 50],
+            spread: 1.3,
+            dur: [0.004, 0.02],
+            amp: 0.3,
+            q: 1.5,
+            pan: 0.9,
+        },
         pan: 0.2,
         panLfo: { rate: 0.18, depth: 0.7 },
         fx: { delay: { time: 0.42, feedback: 0.25, tone: 6000, pingpong: true }, reverb: { time: 3.5, tone: 9000 } },
@@ -199,7 +274,15 @@ export const TIMBRE = {
     },
     // 소라 예전(2026-11-10 오후) — 맥놀이 종 + 소라 공명. `?sora=shell`
     'sora:shell': {
-        scale: 1.0, ratios: [1, 2.76, 5.4], ratioAmp: [1, 0.4, 0.15], formantAmp: [1, 0, 0], tau: 0.8, wave: 'sine', detune: 1.5, detuneRange: [0.8, 3], level: 1.44,
+        scale: 1.0,
+        ratios: [1, 2.76, 5.4],
+        ratioAmp: [1, 0.4, 0.15],
+        formantAmp: [1, 0, 0],
+        tau: 0.8,
+        wave: 'sine',
+        detune: 1.5,
+        detuneRange: [0.8, 3],
+        level: 1.44,
         fm: { ratio: 3.01, index: 0.5, decay: 0.35, sustain: 0.1 },
         wash: { gain: 0.05, fb: 0.92, div: 4, sweep: [350, 2400, 450], peakFrom: 'f2', dur: 1.8, damp: 3500 },
         pan: 0.25,
@@ -207,15 +290,73 @@ export const TIMBRE = {
         fx: { delay: { time: 0.42, feedback: 0.3, tone: 2500, pingpong: true }, reverb: { time: 3.5, tone: 5000 } },
         send: { delay: 0.12, reverb: 0.5 },
     },
-    // 민들레 — 화분·바람. 2026-11-10 오늘 판(아래 'dandelion:wind')을 쓰다가 그 전 소리로 되돌림 — 입력 순간 바람 소리 하나, 비드 읽기 없음
-    dandelion: { scale: 1.2, ratios: [1], ratioAmp: [1], tau: 0.45, wave: 'breath', q: 25, level: 2.0 },
+    // 민들레 — 화분·바람 (2026-11-29, 한 몸짓으로 확정 2026-11-30). 입력 순간 휘파람(breath) + sora에서 옮겨 온 바람(wash), 비드 읽기 없음.
+    // 한 몸짓(2026-11-30): 휘파람과 바람이 따로 들리던 것(투 트랙)을 잇는다 — 휘파람은 F1 하나만(F1·F2·F3 동시 = 속삭이는 모음이었다),
+    //   바람은 고정 500Hz 대신 휘파람 음에서 출발해 꼭대기(F2)까지 쓸고 휘파람 음 × 1.4로 돌아온다(toneSweep — 예전 500 → 700과 같은 비율).
+    //   길이 짧게: 휘파람 tau 0.45 → 0.25초, 바람 dur 2.2 → 1.2초(꼭대기 약 0.42초, 된소리 약 0.14초), 잔향 3.5 → 2초·send 0.45 → 0.3.
+    //   휘파람 조금 작게: formantAmp 1 → 0.8(약 −2dB). sing은 모드 크기를 타서 amt 1.2 → 1.5로 되돌려 바람 쪽은 그대로
+    // 바람: sora 파도 층(2026-11-29 값)을 좁은 밴드(q 100)로 — '쏴아' 대신 '휘이' 하고 모음 F2 높이까지 쓸었다 내려온다.
+    //   민들레 scale(1.2)이 sora(2.0)보다 낮아 맞춘 것: 꼭대기 peakMul 2.2 → 3.67(sora와 같은 높이), sing.amt 3 → 1.2(sing은 모드 크기를 타는데 민들레 모드는 1, sora는 0.4)
+    //   gain: 밴드가 좁아지면 노이즈 에너지가 1/q로 줄어 √(100/0.9) ≈ 10.5배(0.4 → 약 4.2, rms 기준 — 귀로 다시 맞출 것)
+    //   된소리 초성(ㄲㄸㅃㅆㅉ)이면 꼭대기까지 빨리 — tenseRise(dur 비율, 기본 0.35) = '휙' 하는 돌풍
+    //   막는 받침(파열·파찰·마찰)이면 바람이 손에 막혀 멎는다 — keep 없음 → 받침이 붙는 순간 chokeTau초로 사그라듦(타이핑 중 늦게 와도). 처음부터 받침 있는 음절은 chokeDur배 짧은 바람
+    // 공간도 sora와 같게 — 긴 잔향·핑퐁 메아리·좌우로 오가는 흔들림(이펙트 버스는 receiver마다 따로)
+    // 투 트랙(2026-11-29 하루 기본)은 `?dand=two`, 그 전 기본(휘파람 하나만)은 `?dand=plain`
+    dandelion: {
+        scale: 1.2,
+        ratios: [1],
+        ratioAmp: [1],
+        formantAmp: [0.8, 0, 0],
+        tau: 0.25,
+        wave: 'breath',
+        q: 25,
+        level: 2.0,
+        wash: {
+            gain: 0.4 * Math.sqrt(100 / 0.9),
+            fb: 0.15,
+            div: 8,
+            q: 100,
+            sweep: [500, 2400, 700], // 처음·끝은 toneSweep이 덮어쓴다(휘파람 음 × 1, × 1.4)
+            toneSweep: [1, 1.4],
+            peakFrom: 'f2',
+            peakMul: 2.2 * (2.0 / 1.2),
+            dur: 1.2,
+            damp: 7000,
+            chokeDur: 0.6,
+            chokeTau: 0.05,
+            tenseRise: 0.12,
+            sing: { q: 0.4, amt: 1.5 },
+        },
+        pan: 0.2,
+        panLfo: { rate: 0.18, depth: 0.7 },
+        fx: { delay: { time: 0.42, feedback: 0.25, tone: 6000, pingpong: true }, reverb: { time: 2.0, tone: 9000 } },
+        send: { delay: 0.08, reverb: 0.3 },
+    },
+    // 민들레 그 전 기본(2026-11-10 ~ 11-29) — 입력 순간 바람 휘파람 하나. `?dand=plain`
+    'dandelion:plain': { scale: 1.2, ratios: [1], ratioAmp: [1], tau: 0.45, wave: 'breath', q: 25, level: 2.0 },
     // 민들레 2026-11-10 판 — 떨리는 바람 휘파람 + 씨앗 알갱이가 흩날려 좌우로 멀어짐, 가벼운 공기 메아리 + 비드 읽기. `?dand=wind`
     // 모음 연상 줄이기(2026-11-10): F1·F2·F3에 좁은 노이즈 밴드를 동시에 걸면 그대로 속삭이는 모음이었다 → 휘파람은 F1 + 고정 배율 1.37 하나,
     // F2·F3는 짧은 씨앗 알갱이 음높이로 흩는다(grains.src). 떨림 빠르기는 원래 F2
     'dandelion:wind': {
-        scale: 1.2, ratios: [1, 1.37], ratioAmp: [1, 0.5], formantAmp: [1, 0, 0], tau: 0.45, wave: 'breath', q: 25, level: 1.2, // 2026-11-10 2.33 → 1.2 — 비드 읽기 소리가 들리게 입력 소리를 뒤로
+        scale: 1.2,
+        ratios: [1, 1.37],
+        ratioAmp: [1, 0.5],
+        formantAmp: [1, 0, 0],
+        tau: 0.45,
+        wave: 'breath',
+        q: 25,
+        level: 1.2, // 2026-11-10 2.33 → 1.2 — 비드 읽기 소리가 들리게 입력 소리를 뒤로
         flutter: { rate: [5, 11], depth: 0.025 },
-        grains: { src: 'formants', n: [6, 16], spread: 0.75, dur: [0.012, 0.04], amp: 0.12, lift: 1.08, pan: 0.85, harm: [1, 1.5, 2] },
+        grains: {
+            src: 'formants',
+            n: [6, 16],
+            spread: 0.75,
+            dur: [0.012, 0.04],
+            amp: 0.12,
+            lift: 1.08,
+            pan: 0.85,
+            harm: [1, 1.5, 2],
+        },
         fx: { delay: { time: 0.13, feedback: 0.38, tone: 6000, pingpong: true }, reverb: { time: 2.2, tone: 7000 } },
         send: { delay: 0.3, reverb: 0.3 },
         // 비드 읽기 = 테이프 재생 헤드 (2026-11-10) — 메인 비드가 완결된 단어를 왕복하며 한 걸음(0.5초, bead.main.fps 2)마다 그 자리를 읽는다.
@@ -261,7 +402,26 @@ export const TIMBRE = {
             send: { delay: 0.2, reverb: 0.45 },
         },
     },
-    signal: { scale: 2.0, ratios: [1], ratioAmp: [1], formantAmp: [1, 0.5, 0], tau: 0.09, wave: 'square', quantize: true, gate: true, level: 0.7 }, // 신호등 장난감 삑
+    signal: {
+        scale: 2.0,
+        ratios: [1],
+        ratioAmp: [1],
+        formantAmp: [1, 0.5, 0],
+        tau: 0.09,
+        wave: 'square',
+        quantize: true,
+        gate: true,
+        level: 0.7,
+    }, // 신호등 장난감 삑
+};
+// 민들레 투 트랙(2026-11-29 하루 기본) — 휘파람 F1·F2·F3 동시 + 고정 500Hz에서 출발하는 긴 바람, 긴 잔향. `?dand=two`
+TIMBRE['dandelion:two'] = {
+    ...TIMBRE.dandelion,
+    formantAmp: undefined, // 기본 FORMANT_AMP(F1·F2·F3)
+    tau: 0.45,
+    wash: { ...TIMBRE.dandelion.wash, toneSweep: undefined, dur: 2.2, sing: { q: 0.4, amt: 1.2 } },
+    fx: { ...TIMBRE.dandelion.fx, reverb: { time: 3.5, tone: 9000 } },
+    send: { delay: 0.08, reverb: 0.45 },
 };
 // 페이지가 `?soundfx=0`이면 false로 — 전자음 층(위 opt-in 필드)을 빼고 예전 재질만
 export const SOUND_FX = { on: true, variant: {}, read: false }; // read: dandelion 비드 읽기 소리 — `?dand=wind`일 때만 켜진다(기본 dandelion엔 읽기가 없다). 그때 `?read=0`이면 끔, `?read=soft`면 첫 판 // variant: { mycelium: 'bell' | 'pulse' | 'crackle' } — 페이지 `?myc=`
@@ -269,7 +429,8 @@ export const SOUND_FX = { on: true, variant: {}, read: false }; // read: dandeli
 // 같은 음절 = 같은 소리 — 흩어짐(팬·알갱이)도 음절 내용으로 시드한다 (FNV-1a → mulberry32)
 function sylRand(d) {
     let h = 2166136261;
-    for (const ch of `${d.cho.jamo}|${d.jung.jamo}|${d.jong?.jamo ?? ''}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    for (const ch of `${d.cho.jamo}|${d.jung.jamo}|${d.jong?.jamo ?? ''}`)
+        h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return () => {
         h = (h + 0x6d2b79f5) | 0;
         let t = Math.imul(h ^ (h >>> 15), h | 1);
@@ -371,7 +532,12 @@ export function beadStepVoice(step, receiverName = 'dandelion') {
         for (let k = 0; k < n; k++) {
             const t = n > 1 ? k / (n - 1) - 0.5 : 0; // -0.5..0.5
             const semi = t * 2 * R.fan.spread * fan.open;
-            modes.push({ freq: f * R.fan.octave * 2 ** (semi / 12), amp: (R.fan.amp * fan.open) / Math.sqrt(n), tau: R.fan.tau, wave: 'sine' });
+            modes.push({
+                freq: f * R.fan.octave * 2 ** (semi / 12),
+                amp: (R.fan.amp * fan.open) / Math.sqrt(n),
+                tau: R.fan.tau,
+                wave: 'sine',
+            });
         }
     }
     // 가시 — 이번 걸음에 지난 orb에 가시가 있으면 그 개수만큼 뾰족한 딸깍
@@ -383,9 +549,12 @@ export function beadStepVoice(step, receiverName = 'dandelion') {
         const len = Math.min(Math.max((o.spikes.len - 18) / 20, 0), 1); // 가시 길이 18~38px → 0~1
         for (let i = 0; i < n; i++) {
             grains.push({
-                kind: 'noise', q: S.q, at: rnd() * S.window,
+                kind: 'noise',
+                q: S.q,
+                at: rnd() * S.window,
                 freq: S.band[0] * (S.band[1] / S.band[0]) ** rnd(),
-                dur: lerp(...S.dur, len), amp: S.amp * (0.5 + 0.5 * rnd()) / Math.sqrt(n),
+                dur: lerp(...S.dur, len),
+                amp: (S.amp * (0.5 + 0.5 * rnd())) / Math.sqrt(n),
                 pan: (step.x * 2 - 1) * R.pan + (rnd() * 2 - 1) * 0.3,
             });
         }
@@ -403,7 +572,8 @@ export function beadStepVoice(step, receiverName = 'dandelion') {
         glide: prevF !== f ? { from: Math.min(Math.max(prevF / f, 0.5), 2), dur: R.glide } : null,
         noise,
         grains,
-        ending: Math.abs(step.turn) > 0.05 ? { type: 'bend', at: R.glide, ratio: bendRatio, dur: R.dur - R.glide } : null,
+        ending:
+            Math.abs(step.turn) > 0.05 ? { type: 'bend', at: R.glide, ratio: bendRatio, dur: R.dur - R.glide } : null,
         gain: (0.3 * R.gain) / Math.sqrt(Math.max(1, Math.min(step.walking, R.maxReaders))),
         length: R.dur,
         pan: (step.x * 2 - 1) * R.pan,
@@ -446,7 +616,15 @@ function tapeStepVoice(step, tb, R, receiverName) {
         const n = Math.round(o.spikes.n);
         const len = Math.min(Math.max((o.spikes.len - 18) / 20, 0), 1);
         for (let i = 0; i < n; i++)
-            grains.push({ kind: 'noise', q: S.q, at: rnd() * S.window, freq: S.band[0] * (S.band[1] / S.band[0]) ** rnd(), dur: lerp(...S.dur, len), amp: (S.amp * (0.5 + 0.5 * rnd())) / Math.sqrt(n), pan: pan + (rnd() * 2 - 1) * 0.3 });
+            grains.push({
+                kind: 'noise',
+                q: S.q,
+                at: rnd() * S.window,
+                freq: S.band[0] * (S.band[1] / S.band[0]) ** rnd(),
+                dur: lerp(...S.dur, len),
+                amp: (S.amp * (0.5 + 0.5 * rnd())) / Math.sqrt(n),
+                pan: pan + (rnd() * 2 - 1) * 0.3,
+            });
     }
     const len = pulses ? pulses[pulses.length - 1].at + R.snip : R.snip;
     const snipV = {
@@ -456,7 +634,7 @@ function tapeStepVoice(step, tb, R, receiverName) {
         gate: false,
         modes,
         attack: rev ? R.snip * 0.85 : R.fwd.attack, // 역재생 = 끝까지 차올랐다 끊김
-        glide: { from: (Math.min(Math.max(prevF / f, 0.5), 2) * startRatio), dur: R.glide },
+        glide: { from: Math.min(Math.max(prevF / f, 0.5), 2) * startRatio, dur: R.glide },
         noise: [{ ...R.hiss, at: 0, dur: len }],
         grains,
         pulses,
@@ -498,7 +676,12 @@ function tapeStepVoice(step, tb, R, receiverName) {
 export function voiceFor(syl, receiverName = 'mycelium') {
     const d = syllableData(syl);
     const variant = SOUND_FX.on && SOUND_FX.variant[receiverName];
-    const tbKey = variant && TIMBRE[`${receiverName}:${variant}`] ? `${receiverName}:${variant}` : TIMBRE[receiverName] ? receiverName : 'mycelium';
+    const tbKey =
+        variant && TIMBRE[`${receiverName}:${variant}`]
+            ? `${receiverName}:${variant}`
+            : TIMBRE[receiverName]
+              ? receiverName
+              : 'mycelium';
     const tb = TIMBRE[tbKey];
     const onset = onsetFor(d.cho);
     const ending = endingFor(d.jong);
@@ -518,7 +701,8 @@ export function voiceFor(syl, receiverName = 'mycelium') {
         });
     });
     const fx = SOUND_FX.on;
-    if (fx && tb.sub) modes.push({ freq: d.jung.f1 * tb.scale * tb.sub.ratio, amp: tb.sub.amp, tau: tb.sub.tau, sub: true });
+    if (fx && tb.sub)
+        modes.push({ freq: d.jung.f1 * tb.scale * tb.sub.ratio, amp: tb.sub.amp, tau: tb.sub.tau, sub: true });
 
     let ring = Math.max(...modes.map(m => m.tau)) * 5;
     if (ending?.type === 'hum') ring *= ending.stretch;
@@ -528,7 +712,7 @@ export function voiceFor(syl, receiverName = 'mycelium') {
         wave: tb.wave,
         q: tb.q ?? 25,
         // detuneRange 있으면 맥놀이 빠르기를 F3로 (2080~3200Hz → lo~hi Hz)
-        detune: tb.detuneRange && fx ? lerp(...tb.detuneRange, (d.jung.f3 - 2080) / 1120) : tb.detune ?? 0,
+        detune: tb.detuneRange && fx ? lerp(...tb.detuneRange, (d.jung.f3 - 2080) / 1120) : (tb.detune ?? 0),
         gate: !!tb.gate,
         modes,
         attack: onset.attack,
@@ -553,24 +737,50 @@ export function voiceFor(syl, receiverName = 'mycelium') {
     if (tb.wash && (ending?.type !== 'choke' || tb.wash.chokeDur)) {
         const dur = tb.wash.dur * (ending?.type === 'choke' ? tb.wash.chokeDur : 1);
         v.wash = { ...tb.wash, dur, f0: Math.min((d.jung.f1 * tb.scale) / tb.wash.div, 300) };
-        if (tb.wash.peakFrom === 'f2') v.wash.sweep = [tb.wash.sweep[0], Math.min(d.jung.f2 * tb.scale * (tb.wash.peakMul ?? 1), 10000), tb.wash.sweep[2]]; // 파도 꼭대기 = F2
+        if (tb.wash.peakFrom === 'f2')
+            v.wash.sweep = [
+                tb.wash.sweep[0],
+                Math.min(d.jung.f2 * tb.scale * (tb.wash.peakMul ?? 1), 10000),
+                tb.wash.sweep[2],
+            ]; // 파도 꼭대기 = F2
+        if (tb.wash.toneSweep) {
+            // 바람이 휘파람 음(F1 모드와 같은 Hz)에서 출발해 그 음 근처로 돌아온다 — 두 소리가 한 몸짓으로 이어지게
+            const f = d.jung.f1 * tb.scale * brighten;
+            v.wash.sweep = [f * tb.wash.toneSweep[0], v.wash.sweep[1], f * tb.wash.toneSweep[1]];
+        }
+        if (tb.wash.tenseRise && tensionOf(d.cho.z) === 'tense') v.wash.rise = tb.wash.tenseRise; // 된소리 = 꼭대기까지 빨리(돌풍)
         v.length = Math.min(Math.max(v.length, dur * 1.8), 4);
     }
     if (tb.grains) {
         const G = tb.grains;
         const n = Math.round(lerp(...G.n, d.cho.z));
-        const base = G.src === 'formants' ? [d.jung.f1, d.jung.f2, d.jung.f3].map(F => ({ freq: F * tb.scale })) : modes.filter(m => !m.sub);
+        const base =
+            G.src === 'formants'
+                ? [d.jung.f1, d.jung.f2, d.jung.f3].map(F => ({ freq: F * tb.scale }))
+                : modes.filter(m => !m.sub);
         v.grains = [];
         for (let i = 0; i < n; i++) {
             // 처음엔 빽빽하게, 갈수록 성기게 — 바람에 한꺼번에 떨어져 나간 씨앗이 흩어진다
-            const at = onset.attack + (G.delay ?? 0) + G.spread * (G.shape === 0 ? rnd() : ((i + rnd() * 0.6) / n) ** (G.shape ?? 1.6));
+            const at =
+                onset.attack +
+                (G.delay ?? 0) +
+                G.spread * (G.shape === 0 ? rnd() : ((i + rnd() * 0.6) / n) ** (G.shape ?? 1.6));
             const m = base[Math.floor(rnd() * base.length)];
             const harm = G.harm ? G.harm[Math.floor(rnd() * G.harm.length)] : 1;
             // band 있으면 중심 = 그 대역 안 로그 균등(포말), 없으면 모드 × 배음
             const freq = G.band ? G.band[0] * (G.band[1] / G.band[0]) ** rnd() : Math.min(m.freq * harm, 9000);
             const dur = lerp(...G.dur, rnd());
             const amp = G.amp * (1 - i / n) ** 1.2 * (0.6 + 0.4 * rnd());
-            v.grains.push({ at, freq, dur, amp, lift: G.lift ?? 1, pan: (rnd() * 2 - 1) * G.pan, kind: G.kind, q: G.q });
+            v.grains.push({
+                at,
+                freq,
+                dur,
+                amp,
+                lift: G.lift ?? 1,
+                pan: (rnd() * 2 - 1) * G.pan,
+                kind: G.kind,
+                q: G.q,
+            });
         }
         const lastG = Math.max(...v.grains.map(g => g.at + g.dur * 3));
         v.length = Math.min(Math.max(v.length, lastG), 4);
@@ -648,7 +858,14 @@ export function calcTextboxLayout(
     const lastY = sylItems.length > 0 ? curY : PAD_Y + sylSize + offsetY;
     // firstY/topY/padBottom — layoutFor stack(ext 없는 receiver = dandelion)용: 첫 줄 기준선, 첫 줄 위끝, 기준선 아래 여백.
     // dandelion 획은 기준선 위로 자라고 음절 네모는 기준선 바로 밑에 붙어서, 아래 여백은 반 칸이면 된다
-    return { positions, sylItems, lastY, firstY: PAD_Y + sylSize + offsetY, topY: PAD_Y + offsetY, padBottom: sylSize * 0.5 };
+    return {
+        positions,
+        sylItems,
+        lastY,
+        firstY: PAD_Y + sylSize + offsetY,
+        topY: PAD_Y + offsetY,
+        padBottom: sylSize * 0.5,
+    };
 }
 
 // ── signal 전용 Shelf 레이아웃 ────────────────────────────────────────────────
@@ -681,7 +898,17 @@ export function calcSignalLatticeSize(syl, sylSizeBase) {
 // letterGap — 음절 사이 추가 간격(px). 자간 노브를 안 대면 0(음절이 붙어 "구슬이 이어진" 룩 그대로).
 // 띄어쓰기는 sylSize·SHELF_WORD_GAP(= signal.js WORD_GAP_RATIO) + letterGap.
 const SHELF_WORD_GAP = 0.6;
-export function calcShelfLayout(items, sylSize, W, H, lineHeightRatio = 1.0, offsetY = 0, wrapStep = sylSize, wrapMargin = 0, letterGap = 0) {
+export function calcShelfLayout(
+    items,
+    sylSize,
+    W,
+    H,
+    lineHeightRatio = 1.0,
+    offsetY = 0,
+    wrapStep = sylSize,
+    wrapMargin = 0,
+    letterGap = 0,
+) {
     const PAD_X = sylSize * 0.5;
     const PAD_Y = 40;
     const LINE_GAP = sylSize * Math.max(0, lineHeightRatio - 1); // 줄 사이 추가 여백
@@ -736,7 +963,16 @@ export function calcShelfLayout(items, sylSize, W, H, lineHeightRatio = 1.0, off
     }
 
     // firstY/topY/padBottom — layoutFor stack용: 첫 줄 아래끝, 첫 줄 위끝, 아래 여백(위 PAD_Y와 대칭)
-    return { positions, sylItems, widths, heights, lastY, firstY: firstY ?? lastY, topY: PAD_Y + offsetY, padBottom: PAD_Y };
+    return {
+        positions,
+        sylItems,
+        widths,
+        heights,
+        lastY,
+        firstY: firstY ?? lastY,
+        topY: PAD_Y + offsetY,
+        padBottom: PAD_Y,
+    };
 }
 
 // ── 자모 pos → 3D 좌표 ────────────────────────────────────────────────────────
@@ -762,7 +998,15 @@ export function jamoToVec3(key, type, scale, offset = new THREE.Vector3()) {
 // startOffsetX)을 쓴다.
 // glyphScale — 결과에 scale로 실어 보낸다(모양은 sylSize=기준 크기로 계산, 실제 크기 = ×scale).
 // viewH — receiver.viewHeight(mycelium maxAspect, 띠 화면). 카메라가 그 높이 기준으로 망원이 되므로 월드 크기도 그 높이로 잰다
-export function syllablesToUniforms(sylItems, positions, sylSize, layoutScale = { x: 1, y: 1 }, project = null, glyphScale = 1, viewH = null) {
+export function syllablesToUniforms(
+    sylItems,
+    positions,
+    sylSize,
+    layoutScale = { x: 1, y: 1 },
+    project = null,
+    glyphScale = 1,
+    viewH = null,
+) {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const sceneH = 2.07 * 2;
@@ -1054,7 +1298,16 @@ export function layoutFor(rm, items, W, H, offsetY, rect = null, opts = {}) {
             // top: 다 민 뒤 화면에서 0번 줄 위 끝(말풍선 높이 fitBubble용) — 아직 글자가 없으면 기준 크기 e
             const top0 = (lines[0].t || e) * knob;
             const lineH = lines.length > 1 ? (last.y - y0) / (lines.length - 1) : sylSize * r.lineHeightRatio;
-            return { ...out, ...meta, bottom, scrollY, lines: lines.length, lineH, extent: (e * (1 + knob)) / 2, top: oy + y0 - top0 - scrollY };
+            return {
+                ...out,
+                ...meta,
+                bottom,
+                scrollY,
+                lines: lines.length,
+                lineH,
+                extent: (e * (1 + knob)) / 2,
+                top: oy + y0 - top0 - scrollY,
+            };
         }
         return { ...out, ...meta, bottom, scrollX: n ? Math.max(0, x - boxW) : 0 };
     };
@@ -1117,7 +1370,15 @@ export function layoutFor(rm, items, W, H, offsetY, rect = null, opts = {}) {
         const bottom = out.sylItems.length ? out.lastY + e - offsetY : 0;
         // extent: 말풍선 높이(fitBubble)용 — 맨 아랫줄 중심은 기준 크기 e 자리, 맨 윗줄 글자 위끝은 노브만큼 커진 e
         if (stack)
-            return { ...out, ...meta, bottom, scrollY: lastLine * lineH, lines: lastLine + 1, lineH, extent: (e * (1 + knob)) / 2 };
+            return {
+                ...out,
+                ...meta,
+                bottom,
+                scrollY: lastLine * lineH,
+                lines: lastLine + 1,
+                lineH,
+                extent: (e * (1 + knob)) / 2,
+            };
         return { ...out, ...meta, bottom, scrollX };
     };
 

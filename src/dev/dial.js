@@ -606,6 +606,8 @@ bridge.on('_close', () => {
 // ({t:'receiver'}), output 이 붙어 있지 않으면 바뀌지 않는다. 접속하면 hello 답으로 지금 상태가 온다.
 injectFonts(); // Inconsolata (output 의 라틴 글꼴과 같은 파일)
 const ICON_BLACK = { mycelium: myceliumBlack, signal: signalBlack, dandelion: dandelionBlack, sora: soraBlack };
+// 창에 보이는 이름 — 내부 이름(브릿지·턴테이블·receiver 레지스트리)은 그대로 sora
+const DISPLAY_NAME = { sora: 'conch' };
 const plate = document.getElementById('plate');
 const led = document.getElementById('led');
 new Image().src = ledOnPng; // 처음 켤 때 깜빡이지 않게 미리 받아 둔다
@@ -615,7 +617,7 @@ bridge.on('receiver', m => {
     if (!ICON_BLACK[m.name]) return;
     currentReceiver = m.name;
     plate.querySelector('img').src = ICON_BLACK[m.name];
-    plate.querySelector('span').textContent = m.name;
+    plate.querySelector('span').textContent = DISPLAY_NAME[m.name] ?? m.name;
     plate.classList.add('known');
 });
 bridge.on('talking', m => {

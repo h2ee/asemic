@@ -10,3 +10,10 @@ Icon?
 
 .venv/
 __pycache__/
+dist-cf
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example

@@ -774,6 +774,15 @@ function visitorSubmit() {
 async function doSubmit() {
     if (_latin) return submitForeign();
     if (!_allItems.length) return;
+    // 입력기가 아직 조합 중인데 보내게 됐다(패널 보내기 버튼, 또는 조합 표시 없이 온 Enter) — 그대로 입력칸을 비우면
+    // 입력기가 쥐고 있던 끝 음절을 빈 칸에 다시 확정해 넣어 다음 문장이 앞 문장 끝 음절로 시작한다
+    // (2026-12-01 Windows 전시 노트북, mycelium, 직접 입력 — 11-13에 Enter 쪽만 막았던 것). switchReceiver처럼
+    // blur로 먼저 확정시킨다. 문장을 넘기기 전이라 확정된 음절은 이번 문장에 들어간다
+    if (_composing) {
+        diag.note('submit-composing');
+        input.blur();
+        input.focus();
+    }
     const turn = await handleSubmit();
     _presetHint = null;
     _turnVia = null;
@@ -1040,6 +1049,9 @@ function submitFromEnter() {
 input.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.keyCode !== 13) return;
     e.preventDefault();
+    // 입력기마다 조합 중 Enter가 오는 모양이 다르다 — 앞 문장 끝 음절이 또 붙으면 이 기록으로 순서를 본다 (2026-12-01)
+    if (_composing || e.isComposing || e.keyCode === 229)
+        diag.note('enter-composing', { isComposing: e.isComposing, keyCode: e.keyCode, composing: _composing });
     if (e.isComposing || e.keyCode === 229) {
         _submitAfterCompose = performance.now();
         return;
